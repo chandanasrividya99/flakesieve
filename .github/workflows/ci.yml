@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-dogfood:
+    name: Vet, Test & Dogfood
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run unit tests with race detector
+        run: go test -v -race ./...
+
+      - name: Dogfood flakesieve analyze on bundled testdata
+        run: |
+          go run ./cmd/flakesieve analyze testdata/runs --drift-report testdata/driftsieve.json
+          go run ./cmd/flakesieve analyze testdata/runs --drift-report testdata/driftsieve.json --format md >> "$GITHUB_STEP_SUMMARY"

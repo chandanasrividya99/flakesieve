@@ -1,0 +1,208 @@
+name: "FlakeSieve Analyze"
+description: "Ingest JUnit XML and CI logs, cluster flaky test failures into root causes, attribute CI cost, and post a Markdown summary comment on PRs."
+author: "chandanasrividya99"
+
+branding:
+  icon: activity
+  color: orange
+
+inputs:
+  paths:
+    description: "Space-separated paths to JUnit XML files, plain CI log files, or directories containing run artifacts."
+    required: true
+  drift-report:
+    description: "Optional path to a DriftSieve JSON diff report (from `driftsieve diff --format json`)."
+    required: false
+    default: ""
+  min-risk:
+    description: "Minimum DriftSieve risk level to correlate (low, medium, high, critical)."
+    required: false
+    default: "low"
+  version:
+    description: "FlakeSieve release tag to install (e.g. v0.1.0, latest, or source to build from action repo)."
+    required: false
+    default: "latest"
+  post-comment:
+    description: "Post or update a Markdown summary comment on pull requests."
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token used for downloading releases and posting PR comments."
+    required: false
+    default: ${{ github.token }}
+  fail-on-flakes:
+    description: "Fail the workflow step if any test failures are detected."
+    required: false
+    default: "false"
+
+outputs:
+  report-file:
+    description: "Path to the generated Markdown report file."
+    value: ${{ steps.analyze.outputs.report-file }}
+  json-file:
+    description: "Path to the generated JSON report file."
+    value: ${{ steps.analyze.outputs.json-file }}
+  summary:
+    description: "Root-cause collapse headline (e.g., 13 failures → 4 root causes)."
+    value: ${{ steps.analyze.outputs.summary }}
+  total-failures:
+    description: "Total number of failing test executions."
+    value: ${{ steps.analyze.outputs.total-failures }}
+  root-causes:
+    description: "Total number of clustered root causes."
+    value: ${{ steps.analyze.outputs.root-causes }}
+  flaky-tests:
+    description: "Total number of flaky tests detected."
+    value: ${{ steps.analyze.outputs.flaky-tests }}
+  blocked-merges:
+    description: "Estimated number of blocked merges caused by flaky clusters."
+    value: ${{ steps.analyze.outputs.blocked-merges }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install or build flakesieve
+      id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        ACTION_PATH: ${{ github.action_path }}
+        RUNNER_TEMP_DIR: ${{ runner.temp }}
+      run: |
+        set -euo pipefail
+        BIN_DIR="${RUNNER_TEMP_DIR}/flakesieve-bin"
+        mkdir -p "${BIN_DIR}"
+
+        OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+        ARCH="$(uname -m)"
+        case "${ARCH}" in
+          x86_64|amd64) ARCH="amd64" ;;
+          aarch64|arm64) ARCH="arm64" ;;
+          *)
+            echo "::error::Unsupported architecture: ${ARCH}"
+            exit 1
+            ;;
+        esac
+
+        INSTALLED="false"
+        if [ "${INPUT_VERSION}" != "source" ]; then
+          TAG="${INPUT_VERSION}"
+          if [ "${TAG}" = "latest" ]; then
+            TAG="$(curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer ${GH_TOKEN}"} \
+              "https://api.github.com/repos/chandanasrividya99/flakesieve/releases/latest" \
+              | jq -r '.tag_name // empty' || true)"
+          fi
+
+          if [ -n "${TAG}" ]; then
+            VER="${TAG#v}"
+            ARCHIVE="flakesieve_${VER}_${OS}_${ARCH}.tar.gz"
+            URL="https://github.com/chandanasrividya99/flakesieve/releases/download/${TAG}/${ARCHIVE}"
+            echo "Downloading ${URL}..."
+            if curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer ${GH_TOKEN}"} "${URL}" -o "${RUNNER_TEMP_DIR}/${ARCHIVE}"; then
+              tar -xzf "${RUNNER_TEMP_DIR}/${ARCHIVE}" -C "${BIN_DIR}" flakesieve
+              chmod +x "${BIN_DIR}/flakesieve"
+              INSTALLED="true"
+            fi
+          fi
+        fi
+
+        if [ "${INSTALLED}" != "true" ]; then
+          echo "Building flakesieve from action source at ${ACTION_PATH}..."
+          (cd "${ACTION_PATH}" && go build -o "${BIN_DIR}/flakesieve" ./cmd/flakesieve)
+        fi
+
+        echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+        "${BIN_DIR}/flakesieve" version
+
+    - name: Run flakesieve analyze
+      id: analyze
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_DRIFT_REPORT: ${{ inputs.drift-report }}
+        INPUT_MIN_RISK: ${{ inputs.min-risk }}
+        RUNNER_TEMP_DIR: ${{ runner.temp }}
+      run: |
+        set -euo pipefail
+        MD_FILE="${RUNNER_TEMP_DIR}/flakesieve-report.md"
+        JSON_FILE="${RUNNER_TEMP_DIR}/flakesieve-report.json"
+
+        read -r -a PATH_ARGS <<< "${INPUT_PATHS}"
+        EXTRA_ARGS=()
+        if [ -n "${INPUT_DRIFT_REPORT}" ]; then
+          EXTRA_ARGS+=(--drift-report "${INPUT_DRIFT_REPORT}")
+        fi
+        if [ -n "${INPUT_MIN_RISK}" ]; then
+          EXTRA_ARGS+=(--min-risk "${INPUT_MIN_RISK}")
+        fi
+
+        flakesieve analyze "${PATH_ARGS[@]}" "${EXTRA_ARGS[@]}" --format md --output "${MD_FILE}"
+        flakesieve analyze "${PATH_ARGS[@]}" "${EXTRA_ARGS[@]}" --format json --output "${JSON_FILE}"
+
+        cat "${MD_FILE}" >> "${GITHUB_STEP_SUMMARY}"
+
+        SUMMARY="$(jq -r '.summary.headline // ""' "${JSON_FILE}")"
+        TOTAL_FAILURES="$(jq -r '.summary.total_failures // 0' "${JSON_FILE}")"
+        ROOT_CAUSES="$(jq -r '.summary.root_cause_clusters // 0' "${JSON_FILE}")"
+        FLAKY_TESTS="$(jq -r '.summary.flaky_tests // 0' "${JSON_FILE}")"
+        BLOCKED_MERGES="$(jq -r '.summary.blocked_merges // 0' "${JSON_FILE}")"
+
+        {
+          echo "report-file=${MD_FILE}"
+          echo "json-file=${JSON_FILE}"
+          echo "summary=${SUMMARY}"
+          echo "total-failures=${TOTAL_FAILURES}"
+          echo "root-causes=${ROOT_CAUSES}"
+          echo "flaky-tests=${FLAKY_TESTS}"
+          echo "blocked-merges=${BLOCKED_MERGES}"
+        } >> "${GITHUB_OUTPUT}"
+
+    - name: Post Markdown summary comment on PR
+      if: ${{ github.event_name == 'pull_request' && inputs.post-comment == 'true' }}
+      uses: actions/github-script@v7
+      env:
+        REPORT_FILE: ${{ steps.analyze.outputs.report-file }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs');
+          const marker = '<!-- flakesieve-report -->';
+          const markdown = fs.readFileSync(process.env.REPORT_FILE, 'utf8');
+          const body = `${marker}\n${markdown}`;
+
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            owner,
+            repo,
+            issue_number,
+            per_page: 100,
+          });
+
+          const existing = comments.find((c) => c.body && c.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+          }
+
+    - name: Check fail-on-flakes threshold
+      if: ${{ inputs.fail-on-flakes == 'true' && steps.analyze.outputs.total-failures != '0' }}
+      shell: bash
+      env:
+        SUMMARY: ${{ steps.analyze.outputs.summary }}
+      run: |
+        echo "::error::FlakeSieve detected failures: ${SUMMARY}"
+        exit 1

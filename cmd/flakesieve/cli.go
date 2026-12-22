@@ -18,7 +18,8 @@ import (
 	"github.com/chandanasrividya99/flakesieve/internal/report"
 )
 
-const version = "0.1.0"
+// version is overridden at release build time via -ldflags "-X main.version=...".
+var version = "0.1.0"
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {

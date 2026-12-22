@@ -1,0 +1,70 @@
+version: 2
+
+project_name: flakesieve
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: flakesieve
+    main: ./cmd/flakesieve
+    binary: flakesieve
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "checksums.txt"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+brews:
+  - name: flakesieve
+    repository:
+      owner: chandanasrividya99
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "Brew formula update for {{ .ProjectName }} version {{ .Tag }}"
+    homepage: "https://github.com/chandanasrividya99/flakesieve"
+    description: "Cluster flaky test failures into root causes, confirm flakiness via perturbation, attribute CI cost, and correlate with DriftSieve config diffs"
+    license: "MIT"
+    install: |
+      bin.install "flakesieve"
+    test: |
+      assert_match version.to_s, shell_output("#{bin}/flakesieve version")
