@@ -1,5 +1,5 @@
 name: "FlakeSieve Analyze"
-description: "Ingest JUnit XML and CI logs, cluster flaky test failures into root causes, attribute CI cost, and post a Markdown summary comment on PRs."
+description: "Cluster flaky CI failures into root causes, attribute wasted CI cost, and correlate with DriftSieve config diffs."
 author: "chandanasrividya99"
 
 branding:
