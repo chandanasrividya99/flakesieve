@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ci-run-01" time="180.0">
+  <testsuite name="checkout" tests="2" failures="2" time="60.0">
+    <testcase classname="pkg/checkout" name="TestCheckoutAsync" time="5.12">
+      <failure type="TimeoutError" message="2026-12-20T09:11:02.123Z req_id=req-88412a9f context deadline exceeded after 5.012s waiting for settlement event">
+2026-12-20T09:11:02.123Z uuid=550e8400-e29b-41d4-a716-446655440001 context deadline exceeded after 5.012s waiting for settlement event
+goroutine 41 [running]:
+github.com/acme/pay/settlement.(*Worker).Await(0xc0001a2b40)
+	/workspace/settlement/worker.go:142 +0x1a4
+      </failure>
+    </testcase>
+    <testcase classname="pkg/checkout" name="TestWebhookDelivery" time="5.09">
+      <failure type="TimeoutError" message="2026-12-20T09:11:08.451Z req_id=req-77219b0c context deadline exceeded after 5.041s waiting for settlement event">
+2026-12-20T09:11:08.451Z uuid=661f9511-f3ac-52e5-b827-557766551102 context deadline exceeded after 5.041s waiting for settlement event
+goroutine 89 [running]:
+github.com/acme/pay/settlement.(*Worker).Await(0xc0003f4c80)
+	/workspace/settlement/worker.go:142 +0x1a4
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="db" tests="2" failures="1" time="65.0">
+    <testcase classname="pkg/db" name="TestOrderInsert" time="1.45"/>
+    <testcase classname="pkg/db" name="TestInventoryReserve" time="3.82">
+      <failure type="SQLError" message="pq: deadlock detected (SQLSTATE 40P01) on 127.0.0.1:54321 pid=19201">
+2026-12-20T09:12:14Z pq: deadlock detected (SQLSTATE 40P01) while acquiring lock on port 54321 pid=19201
+github.com/acme/pay/db.(*Pool).ExecTx(0xc0002b8000)
+	/workspace/db/pool.go:88 +0x2f1
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="net" tests="2" failures="0" time="35.0">
+    <testcase classname="pkg/net" name="TestPaymentGatewayTLS" time="1.12"/>
+    <testcase classname="pkg/net" name="TestRefundGatewayTLS" time="0.98"/>
+  </testsuite>
+  <testsuite name="core" tests="1" failures="0" time="20.0">
+    <testcase classname="pkg/core" name="TestHealthCheck" time="0.15"/>
+  </testsuite>
+</testsuites>

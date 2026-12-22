@@ -1,0 +1,69 @@
+{
+  "tool": "driftsieve",
+  "version": "0.1.0",
+  "source": "ci-staging",
+  "target": "ci-main",
+  "generated_at": "2026-12-22T12:00:00Z",
+  "diffs": [
+    {
+      "id": "drift-001",
+      "path": "settlement.worker.request_timeout",
+      "file": "config/settlement.yaml",
+      "category": "runtime",
+      "risk": "high",
+      "risk_score": 84,
+      "change_type": "modified",
+      "before": "30s",
+      "after": "5s",
+      "reason": "Reduced settlement worker timeout by 83%, increasing deadline exceeded failures under async load"
+    },
+    {
+      "id": "drift-002",
+      "path": "db.pool.max_open_conns",
+      "file": "config/database.yaml",
+      "category": "database",
+      "risk": "high",
+      "risk_score": 88,
+      "change_type": "modified",
+      "before": "50",
+      "after": "5",
+      "reason": "Database connection pool severely tightened, risking lock contention and deadlocks"
+    },
+    {
+      "id": "drift-003",
+      "path": "gateway.upstream.tls_handshake_timeout",
+      "file": "config/gateway.yaml",
+      "category": "network",
+      "risk": "critical",
+      "risk_score": 93,
+      "change_type": "modified",
+      "before": "15s",
+      "after": "2s",
+      "reason": "Aggressive TLS handshake timeout on upstream payment gateway causes 503 bursts"
+    },
+    {
+      "id": "drift-004",
+      "path": "worker.resources.limits.memory",
+      "file": "deploy/worker-job.yaml",
+      "category": "resources",
+      "risk": "critical",
+      "risk_score": 95,
+      "change_type": "modified",
+      "before": "2Gi",
+      "after": "256Mi",
+      "reason": "Worker container memory limit lowered below batch import footprint, causing OOMKilled exit 137"
+    },
+    {
+      "id": "drift-005",
+      "path": "ui.branding.accent_color",
+      "file": "config/frontend.json",
+      "category": "ui",
+      "risk": "low",
+      "risk_score": 10,
+      "change_type": "modified",
+      "before": "#1f6feb",
+      "after": "#2da44e",
+      "reason": "Cosmetic button palette update"
+    }
+  ]
+}

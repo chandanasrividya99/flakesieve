@@ -1,0 +1,11 @@
+=== RUN   pkg/worker.TestBatchImport
+--- PASS: pkg/worker.TestBatchImport (4.12s)
+=== RUN   pkg/worker.TestReportExport
+    2026-12-22T07:15:44Z loading fixture /tmp/batch-55209/chunk.dat pid=51204
+    signal: killed (exit status 137): OOMKilled memory limit exceeded
+    github.com/acme/pay/worker.(*Importer).Load(0xc000f01200)
+    	/workspace/worker/importer.go:64 +0x118
+--- FAIL: pkg/worker.TestReportExport (14.09s)
+=== RUN   pkg/core.TestHealthCheck
+--- PASS: pkg/core.TestHealthCheck (0.10s)
+FAIL	github.com/acme/pay/worker	165.000s

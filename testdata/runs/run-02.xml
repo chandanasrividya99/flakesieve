@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ci-run-02" time="210.0">
+  <testsuite name="checkout" tests="2" failures="1" time="65.0">
+    <testcase classname="pkg/checkout" name="TestCheckoutAsync" time="0.88"/>
+    <testcase classname="pkg/checkout" name="TestWebhookDelivery" time="5.03">
+      <failure type="TimeoutError" message="2026-12-20T10:22:19.882Z req_id=req-99104c2e context deadline exceeded after 5.004s waiting for settlement event">
+2026-12-20T10:22:19.882Z uuid=772a0622-a4bd-63f6-c938-668877662203 context deadline exceeded after 5.004s waiting for settlement event
+goroutine 104 [running]:
+github.com/acme/pay/settlement.(*Worker).Await(0xc000511a00)
+	/workspace/settlement/worker.go:142 +0x1a4
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="db" tests="2" failures="1" time="70.0">
+    <testcase classname="pkg/db" name="TestOrderInsert" time="4.10">
+      <failure type="SQLError" message="pq: deadlock detected (SQLSTATE 40P01) on 127.0.0.1:58912 pid=23411">
+2026-12-20T10:23:05Z pq: deadlock detected (SQLSTATE 40P01) while acquiring lock on port 58912 pid=23411
+github.com/acme/pay/db.(*Pool).ExecTx(0xc0009a1200)
+	/workspace/db/pool.go:88 +0x2f1
+      </failure>
+    </testcase>
+    <testcase classname="pkg/db" name="TestInventoryReserve" time="1.22"/>
+  </testsuite>
+  <testsuite name="net" tests="2" failures="1" time="55.0">
+    <testcase classname="pkg/net" name="TestPaymentGatewayTLS" time="10.05">
+      <failure type="NetworkError" message="TLS handshake timeout dialing 10.42.0.18:8443; HTTP 503 Service Unavailable">
+2026-12-20T10:24:11Z dial tcp 10.42.0.18:8443: TLS handshake timeout after 10.01s; upstream returned 503 Service Unavailable
+github.com/acme/pay/gateway.(*Client).Do(0xc0007c0100)
+	/workspace/gateway/client.go:205 +0x9c
+      </failure>
+    </testcase>
+    <testcase classname="pkg/net" name="TestRefundGatewayTLS" time="1.05"/>
+  </testsuite>
+  <testsuite name="core" tests="1" failures="0" time="20.0">
+    <testcase classname="pkg/core" name="TestHealthCheck" time="0.14"/>
+  </testsuite>
+</testsuites>

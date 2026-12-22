@@ -1,0 +1,21 @@
+# Binaries
+/flakesieve
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test & coverage artifacts
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# Workspace & editor files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

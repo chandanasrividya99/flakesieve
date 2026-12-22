@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ci-run-04" time="240.0">
+  <testsuite name="checkout" tests="2" failures="1" time="70.0">
+    <testcase classname="pkg/checkout" name="TestCheckoutAsync" time="5.18">
+      <failure type="TimeoutError" message="2026-12-21T08:05:33.510Z req_id=req-44108d7b context deadline exceeded after 5.140s waiting for settlement event">
+2026-12-21T08:05:33.510Z uuid=883b1733-b5ce-7407-da49-779988773304 context deadline exceeded after 5.140s waiting for settlement event
+goroutine 212 [running]:
+github.com/acme/pay/settlement.(*Worker).Await(0xc000881400)
+	/workspace/settlement/worker.go:142 +0x1a4
+      </failure>
+    </testcase>
+    <testcase classname="pkg/checkout" name="TestWebhookDelivery" time="0.81"/>
+  </testsuite>
+  <testsuite name="db" tests="2" failures="1" time="75.0">
+    <testcase classname="pkg/db" name="TestOrderInsert" time="3.95">
+      <failure type="SQLError" message="pq: deadlock detected (SQLSTATE 40P01) on 127.0.0.1:61204 pid=31045">
+2026-12-21T08:06:12Z pq: deadlock detected (SQLSTATE 40P01) while acquiring lock on port 61204 pid=31045
+github.com/acme/pay/db.(*Pool).ExecTx(0xc000a03100)
+	/workspace/db/pool.go:88 +0x2f1
+      </failure>
+    </testcase>
+    <testcase classname="pkg/db" name="TestInventoryReserve" time="1.11"/>
+  </testsuite>
+  <testsuite name="net" tests="2" failures="2" time="75.0">
+    <testcase classname="pkg/net" name="TestPaymentGatewayTLS" time="10.12">
+      <failure type="NetworkError" message="TLS handshake timeout dialing 10.42.0.29:8443; HTTP 503 Service Unavailable">
+2026-12-21T08:07:02Z dial tcp 10.42.0.29:8443: TLS handshake timeout after 10.08s; upstream returned 503 Service Unavailable
+github.com/acme/pay/gateway.(*Client).Do(0xc000b14400)
+	/workspace/gateway/client.go:205 +0x9c
+      </failure>
+    </testcase>
+    <testcase classname="pkg/net" name="TestRefundGatewayTLS" time="10.04">
+      <failure type="NetworkError" message="TLS handshake timeout dialing 10.42.0.34:8443; HTTP 503 Service Unavailable">
+2026-12-21T08:07:19Z dial tcp 10.42.0.34:8443: TLS handshake timeout after 10.02s; upstream returned 503 Service Unavailable
+github.com/acme/pay/gateway.(*Client).Do(0xc000c25900)
+	/workspace/gateway/client.go:205 +0x9c
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="core" tests="1" failures="0" time="20.0">
+    <testcase classname="pkg/core" name="TestHealthCheck" time="0.16"/>
+  </testsuite>
+</testsuites>
